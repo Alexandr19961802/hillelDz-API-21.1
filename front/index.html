@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TODO LIST</title>
+</head>
+<body>
+  <h2>TODO (Front → Node.js Backend)</h2>
+
+  <input id="title" placeholder="Новая задача" />
+  <button id="add">Добавить</button>
+
+  <ul id="list"></ul>
+
+  <script>
+    const API = "http://localhost:3001/todos";
+
+    async function load() {
+      const res = await fetch(API);
+      const todos = await res.json();
+
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+
+      todos.forEach(t => {
+        const li = document.createElement("li");
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = t.done;
+        cb.onchange = async () => {
+          await fetch(`${API}/${t.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ done: cb.checked })
+          });
+          load();
+        };
+
+        const text = document.createElement("span");
+        text.textContent = " " + t.title + " ";
+
+        const del = document.createElement("button");
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          await fetch(`${API}/${t.id}`, { method: "DELETE" });
+          load();
+        };
+
+        li.append(cb, text, del);
+        list.append(li);
+      });
+    }
+
+    document.getElementById("add").onclick = async () => {
+      const title = document.getElementById("title").value.trim();
+      if (!title) return;
+
+      await fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title })
+      });
+
+      document.getElementById("title").value = "";
+      load();
+    };
+
+    load();
+  </script>
+</body>
+</html>
